@@ -3,22 +3,37 @@
 
 ## 文件说明
 1. **pinyin.dict.yaml**
-Rime 拼音方案源码词典，全量版，约53.4万条，含单字。放入 Rime 用户目录参与编译即可，覆盖面最全。
+Rime 拼音方案源码词典，全量版，约53.4万条，含单字。放入 Rime 用户目录参与编译即可，覆盖面最全。词频列为 1–1000000 的整数。
 2. **pinyin_lite.dict.yaml**
-Rime 拼音方案源码词典，精简版，约23.6万条，含单字。词表更保守，适合追求响应速度或对词库体积有限制的场景。
+Rime 拼音方案源码词典，精简版，约23.6万条，含单字。词表更保守，适合追求响应速度或对词库体积有限制的场景。词频列同为 1–1000000 的整数。
 3. **pinyin_fcitx5.dict**
 预编译好的 fcitx5/libime 二进制词库，对应全量版。放入 fcitx5 词典目录即可加载，不需要自己编译。
 4. **pinyin_lite_fcitx4.mb**
 预编译好的二进制词库，对应精简版，适配 fcitx4 等旧版引擎。
 5. **dict.txt**
-纯文本词频表，只收≥2字的词组、不含单字，约52.5万条。适用于支持浮点型词频的输入法引擎（如Fcitx5的libime模块），词频列为浮点数。
+纯文本词频表，只收≥2字的词组、不含单字，约52.5万条。词频列为浮点数，换算公式与深蓝词库转换（imewlconverter）的 libime 权重一致，见下文「词频列」。适用于支持浮点词频的引擎（如 fcitx5 的 libime 模块）。
 6. **dict_intrank.txt**
-内容和 dict.txt 一致，适配采用整数词频机制的主流拼音输入法，词频列为整数。
-7. **merge_pipeline.md**
+与 dict.txt 同词条、同行序，词频列为融合流程输出的整数（1–49383），不做插值。适配使用 16 位整数词频的输入法。
+7. **dict_1m.txt**
+与 dict.txt 同词条、同行序，词频列为 1–1000000 的整数。适配词频范围为一到一百万的主流拼音输入法。
+8. **merge_pipeline.md**
 词典是怎么从多个互相独立的词频来源清洗、去冗余、检测离群点、校准、合并出来的，完整思路都写在这里。
 
+## 词频列
+
+三份文本词库（dict.txt、dict_intrank.txt、dict_1m.txt）词条相同、行序相同，只有词频列不同，可以逐行对照。
+
+**dict_intrank.txt** 是基准：词频为融合流程输出的整数，按词频降序排列。
+
+**dict.txt** 与 **dict_1m.txt** 在基准之上做档内插值。每个整数词频 n 是一个档位；档内词条按外部词库（THUOCL 十类、rime-ice 的 base/ext/8105）中的百分位中位数排序，未收录的词条排在档内末尾；档内序号 k、档内共 m 条，偏移 p = (k + 0.5) / m。
+
+- dict_1m.txt：第 n 档在 1–1000000 上占有一段，宽度与该档词条数成正比（全库按词条数均分 1–1000000），档内按 p 均匀落点，每个词条对应一个整数。
+- dict.txt：词频为 log10((n + p) / 10)，与 imewlconverter 的 libime 权重换算公式相同；n + p 即该词条在 uint16 刻度上的词频，n 为档位、p 为档内偏移。
+
+插值只决定同一词频内部的先后，不改变档与档之间的比例。按各自公式把词频还原成整数后，52.47 万条全部落回原档位。
+
 ## 使用指南
-1. 根据自己用的输入法引擎，从上面选对应文件下载。Rime 用户下载 `.dict.yaml` 放进用户目录重新部署；fcitx5/fcitx4 用户直接用预编译的 `.dict`/`.mb`，不需要额外编译；想自己导入纯文本词典的，参考输入法软件的词库导入说明，注意选择跟文件类型匹配的词频格式。
+1. 根据自己用的输入法引擎，从上面选对应文件下载。Rime 用户下载 `.dict.yaml` 放进用户目录重新部署；fcitx5/fcitx4 用户直接用预编译的 `.dict`/`.mb`，不需要额外编译；想自己导入纯文本词典的，参考输入法软件的词库导入说明，注意选择跟文件类型匹配的词频格式：浮点词频用 dict.txt，16 位整数词频用 dict_intrank.txt，一到一百万的整数词频用 dict_1m.txt。
 
 ## 参与共建
 欢迎各位用户提交Issue反馈问题，或通过Pull Request贡献优质词汇数据。由于个人精力有限，词典更新频率可能不高，但会持续关注社区反馈。
@@ -36,16 +51,30 @@ Rime 拼音方案源码词典，精简版，约23.6万条，含单字。词表�
 This repository provides a full-pinyin input method dictionary covering everything from single characters to long phrases. The frequency data is merged and calibrated from several independent sources; see [`merge_pipeline.md`](merge_pipeline.md) for the full methodology. Several formats are provided for different input method engines — pick what you need.
 
 ## Files Included
-1. **pinyin.dict.yaml**: Rime schema source dictionary, full version, about 534K entries, includes single characters. Drop it into your Rime user directory and redeploy for the widest coverage.
-2. **pinyin_lite.dict.yaml**: Rime schema source dictionary, lite version, about 236K entries, includes single characters. A more conservative word list, useful when you want faster response time or a smaller footprint.
+1. **pinyin.dict.yaml**: Rime schema source dictionary, full version, about 534K entries, includes single characters. Drop it into your Rime user directory and redeploy for the widest coverage. Weights are integers from 1 to 1000000.
+2. **pinyin_lite.dict.yaml**: Rime schema source dictionary, lite version, about 236K entries, includes single characters. A more conservative word list, useful when you want faster response time or a smaller footprint. Weights are integers from 1 to 1000000.
 3. **pinyin_fcitx5.dict**: Precompiled fcitx5/libime binary dictionary, corresponding to the full version. Drop it into fcitx5's dictionary directory — no compilation needed.
 4. **pinyin_lite_fcitx4.mb**: Precompiled binary dictionary corresponding to the lite version, for fcitx4 and other legacy engines.
-5. **dict.txt**: Plain-text frequency listing, ≥2-character phrases only (no single characters), about 525K entries. Suitable for engines that use floating-point word frequencies (e.g. fcitx5's libime module).
-6. **dict_intrank.txt**: Same content as dict.txt, for mainstream pinyin IMEs that use integer-based frequencies.
-7. **merge_pipeline.md**: How the dictionary was built — cleaning, redundancy removal, outlier detection, cross-source calibration and merging of several independent frequency sources.
+5. **dict.txt**: Plain-text frequency listing, ≥2-character phrases only (no single characters), about 525K entries. The frequency column is floating point, computed with the same formula as imewlconverter's libime weights (see below). Suitable for engines that use floating-point frequencies (e.g. fcitx5's libime module).
+6. **dict_intrank.txt**: Same entries and same row order as dict.txt, with integer frequencies (1–49383) as produced by the merge pipeline, without interpolation. Suitable for IMEs that use 16-bit integer frequencies.
+7. **dict_1m.txt**: Same entries and same row order as dict.txt, with integer frequencies from 1 to 1000000. Suitable for mainstream pinyin IMEs that take frequencies in that range.
+8. **merge_pipeline.md**: How the dictionary was built — cleaning, redundancy removal, outlier detection, cross-source calibration and merging of several independent frequency sources.
+
+## Frequency Columns
+
+The three text listings (dict.txt, dict_intrank.txt, dict_1m.txt) hold the same entries in the same row order; only the frequency column differs, so they can be compared line by line.
+
+**dict_intrank.txt** is the base: its frequencies are the integer output of the merge pipeline, sorted from high to low.
+
+**dict.txt** and **dict_1m.txt** interpolate within each band. Every integer frequency n is one band. Within a band, entries are ordered by their median percentile in external dictionaries (ten THUOCL categories plus rime-ice's base/ext/8105); entries found in none of them come last. With position k of m entries in the band, the offset is p = (k + 0.5) / m.
+
+- dict_1m.txt: band n occupies a slice of 1–1000000 whose width is proportional to the number of entries in the band (the whole range is split evenly by entry count), and entries are spread across it by p, one integer each.
+- dict.txt: frequency is log10((n + p) / 10), the same formula imewlconverter uses for libime weights; n + p is the entry's frequency on the integer scale, with n the band and p the offset inside it.
+
+Interpolation only sets the order inside a band; the ratios between bands stay as they were. Mapping both columns back to integers recovers the original band for all 524,774 entries.
 
 ## Usage Instructions
-1. Pick the file matching your input method engine. Rime users: place the `.dict.yaml` file in your user directory and redeploy. fcitx5/fcitx4 users: use the precompiled `.dict`/`.mb` file directly, no compilation needed. If importing the plain-text listings manually, follow your IME's dictionary import instructions and pick the matching frequency format.
+1. Pick the file matching your input method engine. Rime users: place the `.dict.yaml` file in your user directory and redeploy. fcitx5/fcitx4 users: use the precompiled `.dict`/`.mb` file directly, no compilation needed. If importing the plain-text listings manually, follow your IME's dictionary import instructions and pick the matching frequency format: dict.txt for floating-point frequencies, dict_intrank.txt for 16-bit integers, dict_1m.txt for integers from 1 to 1000000.
 
 ## Contribution Guidelines
 Contributions are welcome! If you find any issues or would like to suggest improvements, please open an issue or submit a pull request on this repository. However, note that updates may not be actively maintained by the author.
