@@ -18,6 +18,8 @@ Rime 拼音方案源码词典，精简版，约23.6万条，含单字。词表�
 与 dict.txt 同词条、同行序，词频列为 1–1000000 的整数。适配词频范围为一到一百万的主流拼音输入法。
 8. **merge_pipeline.md**
 词典是怎么从多个互相独立的词频来源清洗、去冗余、检测离群点、校准、合并出来的，完整思路都写在这里。
+9. **converted/**
+用深蓝词库转换把 dict_1m.txt（或 dict_intrank.txt）转成其他输入法格式的结果，每个文件按该格式实际的词频位数挑选版本，见下文「其他格式」。
 
 ## 词频列
 
@@ -32,8 +34,36 @@ Rime 拼音方案源码词典，精简版，约23.6万条，含单字。词表�
 
 插值只决定同一词频内部的先后，不改变档与档之间的比例。按各自公式把词频还原成整数后，52.47 万条全部落回原档位。
 
+## 其他格式
+
+`converted/` 下是各输入法格式的词库。转换用深蓝词库转换（imewlconverter v3.7.0），源文件是 `dict_1m.txt`（1–524774 的整数词频）或 `dict_intrank.txt`。
+
+每个文件都逐条核对过：按该格式重新导入后，每个（词条, 拼音）的词频与源文件完全一致。
+
+- 搜狗拼音备份 `.bin` 按（词条, 拼音）建索引，源文件中 246 组同词同音的重复词条会合并成一条，这是格式本身的限制。
+- `libimetxt_1m.txt` 不是转换器输出：v3.7.0 写入的是原始整数词频，fcitx5 会把 50 万的权重直接压到候选首位。这里按 libime 的权重刻度自己生成，权重为 log10(词频/10)，值域 -1 到 4.72。装到 fcitx5 请用 libime 自带的编译工具把这份文本编译成二进制：
+
+```
+libime_pinyindict libimetxt_1m.txt sc.dict
+```
+
+| 文件 | 输入法 | 源版本 | 词频 |
+| --- | --- | --- | --- |
+| rime_1m.txt | Rime 中州韵 | dict_1m.txt | 1–524774 |
+| qingjiantsv_1m.tsv | 青简 TSV | dict_1m.txt | 1–524774 |
+| qj_1m.qj | 青简 qj | dict_1m.txt | 1–524774 |
+| ggpy_1m.txt | 谷歌拼音 | dict_1m.txt | 1–524774 |
+| qqpy_1m.txt | QQ 拼音 | dict_1m.txt | 1–524774 |
+| bdpy_1m.txt | 百度拼音 | dict_1m.txt | 1–524774 |
+| sxpy_1m.txt | 手心输入法 | dict_1m.txt | 1–524774 |
+| sspy_1m.txt | 水杉输入法 | dict_1m.txt | 1–524774 |
+| libimetxt_1m.txt | fcitx5/libime 文本 | dict_1m.txt | log10(词频/10)，-1 到 4.72 |
+| sgpybin_uint16.bin | 搜狗拼音备份 | dict_intrank.txt | 1–49383（16 位） |
+
+没有列入的格式：搜狗拼音 txt、讯飞、微软拼音、Gboard、Win10 微软拼音、手机版词库等本身不带词频列，转出来只剩词条和拼音；二笔、极点五笔、五笔 86/98 等是形码格式，本词典没有对应的编码。
+
 ## 使用指南
-1. 根据自己用的输入法引擎，从上面选对应文件下载。Rime 用户下载 `.dict.yaml` 放进用户目录重新部署；fcitx5/fcitx4 用户直接用预编译的 `.dict`/`.mb`，不需要额外编译；想自己导入纯文本词典的，参考输入法软件的词库导入说明，注意选择跟文件类型匹配的词频格式：浮点词频用 dict.txt，16 位整数词频用 dict_intrank.txt，一到一百万的整数词频用 dict_1m.txt。
+1. 根据自己用的输入法引擎，从上面选对应文件下载。Rime 用户下载 `.dict.yaml` 放进用户目录重新部署；fcitx5/fcitx4 用户直接用预编译的 `.dict`/`.mb`，不需要额外编译；要用 `converted/` 里的新词频，就用 `libime_pinyindict` 把 `libimetxt_1m.txt` 编成 `.dict`，或换成对应引擎的格式。想自己导入纯文本词典的，参考输入法软件的词库导入说明，注意选择跟文件类型匹配的词频格式：浮点词频用 dict.txt，16 位整数词频用 dict_intrank.txt，一到一百万的整数词频用 dict_1m.txt。
 
 ## 参与共建
 欢迎各位用户提交Issue反馈问题，或通过Pull Request贡献优质词汇数据。由于个人精力有限，词典更新频率可能不高，但会持续关注社区反馈。
@@ -73,8 +103,36 @@ The three text listings (dict.txt, dict_intrank.txt, dict_1m.txt) hold the same 
 
 Interpolation only sets the order inside a band; the ratios between bands stay as they were. Mapping both columns back to integers recovers the original band for all 524,774 entries.
 
+## Additional Formats
+
+`converted/` holds dictionaries for other input method engines. They were converted with imewlconverter v3.7.0 from `dict_1m.txt` (integer frequencies from 1 to 524774) or from `dict_intrank.txt`.
+
+Every file was checked entry by entry: after importing it back with its own format, each (word, pinyin) carries the same frequency as in the source.
+
+- The Sogou Pinyin backup `.bin` is indexed by (word, pinyin), so the 246 duplicate word/pinyin pairs in the source collapse into one entry each; that is a limitation of the format.
+- `libimetxt_1m.txt` is not converter output: v3.7.0 writes the raw integer frequency, and fcitx5 would then rank those entries above everything else. The file is generated directly on libime's weight scale, weight = log10(frequency / 10), from -1 to 4.72. To install it in fcitx5, compile it with libime's own tool:
+
+```
+libime_pinyindict libimetxt_1m.txt sc.dict
+```
+
+| File | Input method | Source | Frequency |
+| --- | --- | --- | --- |
+| rime_1m.txt | Rime | dict_1m.txt | 1–524774 |
+| qingjiantsv_1m.tsv | Qingjian TSV | dict_1m.txt | 1–524774 |
+| qj_1m.qj | Qingjian qj | dict_1m.txt | 1–524774 |
+| ggpy_1m.txt | Google Pinyin | dict_1m.txt | 1–524774 |
+| qqpy_1m.txt | QQ Pinyin | dict_1m.txt | 1–524774 |
+| bdpy_1m.txt | Baidu Pinyin | dict_1m.txt | 1–524774 |
+| sxpy_1m.txt | Sogou Pinyin (mobile) | dict_1m.txt | 1–524774 |
+| sspy_1m.txt | Shuishan | dict_1m.txt | 1–524774 |
+| libimetxt_1m.txt | fcitx5/libime text | dict_1m.txt | log10(freq/10), -1 to 4.72 |
+| sgpybin_uint16.bin | Sogou Pinyin backup | dict_intrank.txt | 1–49383 (16-bit) |
+
+Formats left out carry no frequency column at all (Sogou Pinyin txt, iFlytek, Microsoft Pinyin, Gboard, Windows 10 Microsoft Pinyin, several mobile dictionaries), or encode by shape rather than pinyin (Erbi, Jidian and Wubi variants).
+
 ## Usage Instructions
-1. Pick the file matching your input method engine. Rime users: place the `.dict.yaml` file in your user directory and redeploy. fcitx5/fcitx4 users: use the precompiled `.dict`/`.mb` file directly, no compilation needed. If importing the plain-text listings manually, follow your IME's dictionary import instructions and pick the matching frequency format: dict.txt for floating-point frequencies, dict_intrank.txt for 16-bit integers, dict_1m.txt for integers from 1 to 1000000.
+1. Pick the file matching your input method engine. Rime users: place the `.dict.yaml` file in your user directory and redeploy. fcitx5/fcitx4 users: use the precompiled `.dict`/`.mb` file directly, no compilation needed. To use the newer frequencies in fcitx5, compile `converted/libimetxt_1m.txt` with `libime_pinyindict`, or take the format matching your engine from `converted/`. If importing the plain-text listings manually, follow your IME's dictionary import instructions and pick the matching frequency format: dict.txt for floating-point frequencies, dict_intrank.txt for 16-bit integers, dict_1m.txt for integers from 1 to 1000000.
 
 ## Contribution Guidelines
 Contributions are welcome! If you find any issues or would like to suggest improvements, please open an issue or submit a pull request on this repository. However, note that updates may not be actively maintained by the author.
